@@ -1,0 +1,16 @@
+{
+  "entity": {
+    "climate": {
+      "fire": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "low": "mdi:thermometer",
+              "high": "mdi:thermometer-lines"
+            }
+          }
+        }
+      }
+    }
+  }
+}

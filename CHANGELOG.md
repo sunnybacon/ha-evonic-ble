@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.0-beta.2 — 2026-12-06
+
+- Add thermometer icons for Low and High in Home Assistant's native preset picker.
+
 ## 0.1.0-beta.1 — 2026-11-15
 
 - Filter out abrupt repeated drops to 0°C using the last valid temperature and
