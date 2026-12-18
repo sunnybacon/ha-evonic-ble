@@ -1,4 +1,4 @@
-![Evonic Fires](custom_components/evonic_ble/brand/logo.png)
+<img src="custom_components/evonic_ble/brand/logo.png" alt="Evonic BLE" width="380">
 
 # Evonic BLE for Home Assistant
 
@@ -61,5 +61,5 @@ integration doesn't switch the physical fire off.
 - [Report an issue](https://github.com/sunnybacon/ha-evonic-ble/issues) — omit credentials,
   private device addresses and raw captures.
 
-Not affiliated with Evonic Fires or Home Assistant. Source code is [MIT licensed](LICENSE);
-manufacturer artwork has separate [attribution](docs/BRANDING.md) and [ownership](NOTICE).
+Independent of Evonic Fires and Home Assistant. See the [MIT licence](LICENSE),
+[integration artwork](docs/BRANDING.md) and [notice](NOTICE).

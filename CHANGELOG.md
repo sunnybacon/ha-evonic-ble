@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.0-beta.3 — 2026-12-18
+
+- Replace manufacturer artwork with an original fireplace icon and Evonic BLE logo.
+  Controls and Bluetooth behaviour are unchanged.
+
 ## 0.1.0-beta.2 — 2026-12-06
 
 - Add thermometer icons for Low and High in Home Assistant's native preset picker.
