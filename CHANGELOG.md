@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.1
+
+- Show the reason and time of the last room-temperature dropout in integration diagnostics.
+
 ## 0.1.0-beta.3 — 2026-12-18
 
 - Replace manufacturer artwork with an original fireplace icon and Evonic BLE logo.

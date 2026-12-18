@@ -11,6 +11,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
     coordinator = entry.runtime_data
     device = local_device(hass, coordinator.address)
     path = local_path(device)
+    dropout = coordinator.transport.last_temperature_dropout
     return {
         "entry": {
             "version": entry.version,
@@ -29,6 +30,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
             if coordinator.last_exception
             else None,
             "confirmed_state": asdict(coordinator.data) if coordinator.data else None,
+            "last_temperature_dropout": asdict(dropout) if dropout is not None else None,
             "commands": coordinator.commands.attributes,
         },
     }

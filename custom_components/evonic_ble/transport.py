@@ -7,7 +7,8 @@ import logging
 import re
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from time import monotonic
 
 from bleak.exc import BleakGATTProtocolError
@@ -34,6 +35,12 @@ class EvonicError(RuntimeError):
 
 class ReplyTimeout(TimeoutError):
     """The notification wait expired after a status query was sent."""
+
+
+@dataclass(frozen=True)
+class TemperatureDropout:
+    reason: str
+    observed_at: str
 
 
 class CommandRejected(EvonicError):
@@ -101,6 +108,7 @@ class EvonicTransport:
         self.lock = asyncio.Lock()
         self.reply_timeout = 6
         self._temperature_reference: tuple[float, float] | None = None
+        self.last_temperature_dropout: TemperatureDropout | None = None
 
     @asynccontextmanager
     async def _session(self):
@@ -192,12 +200,17 @@ class EvonicTransport:
             # The first packet confirmed the controls, but not this measurement.
             # Connection/receiver errors still propagate through normal recovery.
             _LOGGER.debug("Zero room temperature could not be confirmed")
+            self._record_temperature_dropout("confirmation_timeout")
             return replace(state, room_temperature=None)
+
+    def _record_temperature_dropout(self, reason: str) -> None:
+        self.last_temperature_dropout = TemperatureDropout(reason, datetime.now(UTC).isoformat())
 
     def _checked_temperature(self, state: FireState) -> FireState:
         """Reject abrupt zeros without smoothing or reusing old measurements."""
         room = state.room_temperature
         if room is None:
+            self._record_temperature_dropout("invalid_reading")
             return state
         now = monotonic()
         if room == 0 and self._temperature_reference is not None:
@@ -208,6 +221,7 @@ class EvonicTransport:
             # sample. Rejected zeros never refresh or lower this reference.
             if previous > 2 + 0.5 * age_minutes:
                 _LOGGER.debug("Rejected implausible zero room temperature")
+                self._record_temperature_dropout("implausible_zero")
                 return replace(state, room_temperature=None)
         self._temperature_reference = (room, now)
         return state

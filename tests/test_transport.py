@@ -6,6 +6,7 @@ import sys
 import types
 import unittest
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -155,6 +156,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                 result = await self.transport.execute()
                 self.assertEqual(result, confirmed)
                 self.assertEqual(self.writes, [protocol.QUERY, protocol.QUERY])
+                self.assertIsNone(self.transport.last_temperature_dropout)
 
     async def test_repeated_zero_remains_a_valid_temperature(self):
         self.state = replace(self.state, room_temperature=0)
@@ -174,9 +176,12 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(result.room_temperature)
             self.assertEqual(result.control_settings, self.state.control_settings)
             self.assertEqual(self.transport._temperature_reference, reference)
+        dropout = self.transport.last_temperature_dropout
+        self.assertEqual(dropout.reason, "implausible_zero")
         self.state = replace(self.state, room_temperature=22.9)
         result = await self.transport.execute()
         self.assertEqual(result.room_temperature, 22.9)
+        self.assertEqual(self.transport.last_temperature_dropout, dropout)
         self.assertTrue(all(p == protocol.QUERY for p in self.writes))
 
     def test_zero_plausibility_accounts_for_age_and_gradual_cooling(self):
@@ -202,12 +207,22 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.transport._temperature_reference, reference)
 
     async def test_unconfirmed_zero_is_unknown_without_losing_controls(self):
-        for confirmation in (None, replace(self.state, room_temperature=None)):
+        for confirmation, reason in (
+            (None, "confirmation_timeout"),
+            (replace(self.state, room_temperature=None), "invalid_reading"),
+        ):
             with self.subTest(confirmation=confirmation):
                 zero = replace(self.state, room_temperature=0)
                 self.status_replies = [zero, confirmation]
                 self.writes.clear()
+                before = datetime.now(UTC)
                 result = await self.transport.execute()
+                dropout = self.transport.last_temperature_dropout
+                self.assertEqual(dropout.reason, reason)
+                observed_at = datetime.fromisoformat(dropout.observed_at)
+                self.assertEqual(observed_at.utcoffset(), UTC.utcoffset(None))
+                self.assertLessEqual(before, observed_at)
+                self.assertLessEqual(observed_at, datetime.now(UTC))
                 self.assertIsNone(result.room_temperature)
                 self.assertEqual(result.control_settings, zero.control_settings)
                 self.assertEqual(self.writes, [protocol.QUERY, protocol.QUERY])
@@ -260,6 +275,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                 finally:
                     self.transport._write = original
                 self.assertEqual(self.writes.count(b"\x39\x01"), int(after_mutation))
+                self.assertIsNone(self.transport.last_temperature_dropout)
                 self.assertTrue(self.receiver.closed)
                 self.assertTrue(self.clients[-1].disconnected)
 

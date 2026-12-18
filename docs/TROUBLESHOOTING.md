@@ -22,6 +22,13 @@ cached settings, temperature, queue status, adapter name and error type without
 operating the fire. The integration's diagnostic data omits the device address
 and exception text. Check the whole download and any logs before sharing them.
 
+Since 0.1.1, diagnostics show the last temperature dropout and its UTC time.
+The reason can be `invalid_reading` (the reported value was out of range),
+`implausible_zero` (a confirmed zero was too abrupt), or
+`confirmation_timeout` (no reply arrived when checking an initial zero).
+The record survives a good reading and resets when the integration reloads.
+It tracks status reads, including those made while checking commands.
+
 For a report, include versions, host/adapter type, what you requested, the fire's
 physical response and approximate times. Note mains changes and other controllers.
 

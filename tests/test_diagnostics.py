@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import Mock
 
-from test_transport import protocol
+from test_transport import protocol, transport
 
 
 class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
@@ -34,6 +34,11 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
                 last_update_success=True,
                 last_exception=None,
                 data=protocol.FireState(False, 0, 23, 2, 100, 20.5),
+                transport=types.SimpleNamespace(
+                    last_temperature_dropout=transport.TemperatureDropout(
+                        "implausible_zero", "2026-12-18T20:00:00+00:00"
+                    )
+                ),
                 commands=types.SimpleNamespace(attributes={"command_pending": False}),
             ),
         )
@@ -45,6 +50,10 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["connection"]["local_adapter"], "hci0")
         self.assertEqual(result["coordinator"]["confirmed_state"]["room_temperature"], 20.5)
         self.assertEqual(result["coordinator"]["commands"], {"command_pending": False})
+        self.assertEqual(
+            result["coordinator"]["last_temperature_dropout"],
+            {"reason": "implausible_zero", "observed_at": "2026-12-18T20:00:00+00:00"},
+        )
         self.assertNotIn("heating_controls_enabled", result["entry"])
         self.local_device.assert_called_once()
 
@@ -54,9 +63,11 @@ class DiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         self.entry.runtime_data.last_update_success = False
         self.entry.runtime_data.last_exception = TimeoutError("PRIVATE_ADDRESS TOP_SECRET")
         self.entry.runtime_data.data = None
+        self.entry.runtime_data.transport.last_temperature_dropout = None
         result = await self.read(object(), self.entry)
         self.assertNotIn("PRIVATE_ADDRESS", repr(result))
         self.assertNotIn("TOP_SECRET", repr(result))
         self.assertEqual(result["coordinator"]["last_exception_type"], "TimeoutError")
         self.assertIsNone(result["coordinator"]["confirmed_state"])
+        self.assertIsNone(result["coordinator"]["last_temperature_dropout"])
         self.assertFalse(result["connection"]["device_visible_locally"])
