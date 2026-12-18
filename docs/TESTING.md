@@ -35,8 +35,10 @@ gradual cooling, recovery and missing measurements. Timeout tests distinguish
 a missing notification from a failed query write, including failures after a
 mutation, cancellation and malformed responses.
 
-The tests use fake Bluetooth clients and simplified HA boundaries. They don't
-replace a real HA lifecycle suite or physical radio tests.
+The offline tests use fake Bluetooth clients and simplified HA boundaries.
+Separate lifecycle tests run under Home Assistant 2026.12.2 with simulated
+Bluetooth transport. They cover reload during an active command and recovery
+after losing a command reply. Neither suite uses a physical radio.
 
 From the repository root, in a development virtual environment:
 
@@ -45,6 +47,13 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 python -m ruff check custom_components tests
 python -m ruff format --check custom_components tests
+```
+
+To run the HA lifecycle suite, use a separate Linux Python 3.14 environment:
+
+```sh
+python -m pip install -r requirements-ha-test.txt
+python -m pytest tests/ha -v
 ```
 
 These commands don't connect to a fire. For a release's actual CI results, see

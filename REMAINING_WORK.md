@@ -11,7 +11,8 @@ Raspberry Pi running Home Assistant 2026.11.1.
 - [ ] Test loss of the Bluetooth adapter, range loss and a Pi reboot.
 - [ ] Unload the integration during an active command and check cleanup.
 - [ ] Test restoring a previous version's files.
-- [ ] Add tests using the real Home Assistant lifecycle and service framework.
+- [x] Cover reload during an active command and status-only recovery after a
+  lost reply using the Home Assistant config-entry and service framework.
 - [ ] Arrange an independent human code review if the project gains wider use.
 
 Results already recorded are in [testing](docs/TESTING.md). Live heating tests

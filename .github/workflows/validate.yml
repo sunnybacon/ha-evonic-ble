@@ -24,6 +24,20 @@ jobs:
       - run: python -m ruff check custom_components tests
       - run: python -m ruff format --check custom_components tests
 
+  ha-lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: requirements-ha-test.txt
+      - run: python -m pip install -r requirements-ha-test.txt
+      - run: python -m pytest tests/ha -v
+
   hassfest:
     runs-on: ubuntu-latest
     steps:
